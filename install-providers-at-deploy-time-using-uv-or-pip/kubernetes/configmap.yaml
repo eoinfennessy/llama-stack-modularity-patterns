@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llama-stack-run-config
+data:
+  run-config.yaml: |
+    version: 2
+    distro_name: eoin
+    apis:
+    - inference
+    - vector_io
+    providers:
+      inference:
+      - provider_id: openai
+        provider_type: remote::openai
+        config:
+          api_key: ${env.OPENAI_API_KEY:=}
+      vector_io:
+      - provider_id: faiss
+        provider_type: inline::faiss
+        config:
+          persistence:
+            namespace: faiss
+            backend: kv_default
+    storage:
+      backends:
+        kv_default:
+          type: kv_sqlite
+          db_path: /data/kvstore.db
+        sql_default:
+          type: sql_sqlite
+          db_path: /data/sql_store.db
+      stores:
+        metadata:
+          namespace: registry
+          backend: kv_default
+        inference:
+          table_name: inference_store
+          backend: sql_default
+        conversations:
+          table_name: openai_conversations
+          backend: sql_default
+        prompts:
+          namespace: prompts
+          backend: kv_default
+        connectors:
+          namespace: connectors
+          backend: kv_default

@@ -1,0 +1,17 @@
+[project]
+name = "llama-stack-distribution-eoin-extended"
+version = "0.1.0"
+description = "Extends llama-stack-distribution-eoin with the FAISS vector IO provider"
+requires-python = ">=3.12"
+dependencies = [
+    # "llama-stack" and "llama-stack-api" are transitive dependencies that will not need to be listed here
+    # once they are published to PyPI.
+    "llama-stack",      # sourced from git; not yet published to PyPI
+    "llama-stack-api",  # sourced from git; not yet published to PyPI
+    "llama-stack-distribution-eoin",
+    "llama-stack-provider-vector-io-faiss",
+]
+
+[tool.uv.sources]
+llama-stack = { git = "https://github.com/eoinfennessy/llama-stack.git", branch = "poc/package-per-provider", subdirectory = "packages/llama-stack" }
+llama-stack-api = { git = "https://github.com/eoinfennessy/llama-stack.git", branch = "poc/package-per-provider", subdirectory = "packages/llama-stack-api" }

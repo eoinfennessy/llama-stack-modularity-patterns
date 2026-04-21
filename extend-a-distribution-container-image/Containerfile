@@ -1,0 +1,7 @@
+FROM quay.io/efenness/llama-stack-distribution-eoin:latest
+
+RUN uv pip install --no-cache --system \
+    --extra-index-url https://test.pypi.org/simple/ \
+    --index-strategy unsafe-best-match \
+    --prerelease=allow \
+    llama-stack-provider-vector-io-faiss

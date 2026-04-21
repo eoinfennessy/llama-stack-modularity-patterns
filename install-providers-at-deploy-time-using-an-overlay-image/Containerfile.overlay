@@ -1,0 +1,22 @@
+# Stage 1: Build the overlay using the distribution image
+FROM quay.io/efenness/llama-stack-distribution-eoin:latest AS builder
+
+# Generate constraints from base image packages to prevent the overlay
+# from reinstalling (and shadowing) packages already in the base image.
+# The grep filters out editable installs (-e), which are only present
+# because not all packages are published to PyPI yet.
+RUN uv pip freeze --system | grep -v '^-e ' > /tmp/constraints.txt && \
+    uv venv --system-site-packages /plugins/venv && \
+    uv pip install \
+      --python /plugins/venv/bin/python \
+      --extra-index-url https://test.pypi.org/simple/ \
+      --index-strategy unsafe-best-match \
+      --prerelease=allow \
+      --constraint /tmp/constraints.txt \
+      --only-binary :all: \
+      llama-stack-provider-vector-io-faiss
+
+# Stage 2: Copy only the overlay into a minimal image
+FROM busybox:stable
+
+COPY --from=builder /plugins /plugins

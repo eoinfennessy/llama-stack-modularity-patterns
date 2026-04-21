@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llama-stack
+  template:
+    metadata:
+      labels:
+        app: llama-stack
+    spec:
+      initContainers:
+      - name: install-provider
+        image: quay.io/efenness/llama-stack-distribution-eoin:latest
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          # Generate constraints from base image packages to prevent the overlay
+          # from reinstalling (and shadowing) packages already in the base image.
+          # The grep filters out editable installs (-e), which are only present
+          # because not all packages are published to PyPI yet.
+          uv pip freeze --system | grep -v '^-e ' > /tmp/constraints.txt &&
+          uv venv --system-site-packages --allow-existing /plugins/venv &&
+          uv pip install \
+            --python /plugins/venv/bin/python \
+            --extra-index-url https://test.pypi.org/simple/ \
+            --index-strategy unsafe-best-match \
+            --prerelease=allow \
+            --constraint /tmp/constraints.txt \
+            --only-binary :all: \
+            llama-stack-provider-vector-io-faiss
+        volumeMounts:
+        - name: plugins
+          mountPath: /plugins
+      containers:
+      - name: llama-stack
+        image: quay.io/efenness/llama-stack-distribution-eoin:latest
+        command: ["llama", "stack", "run", "/app/run-config.yaml"]
+        env:
+        - name: PYTHONPATH
+          value: "/plugins/venv/lib/python3.12/site-packages"
+        ports:
+        - containerPort: 8321
+        volumeMounts:
+        - name: plugins
+          mountPath: /plugins
+        - name: run-config
+          mountPath: /app/run-config.yaml
+          subPath: run-config.yaml
+      volumes:
+      - name: plugins
+        emptyDir: {}
+      - name: run-config
+        configMap:
+          name: llama-stack-run-config

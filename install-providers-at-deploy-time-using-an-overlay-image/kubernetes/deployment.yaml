@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-stack
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llama-stack
+  template:
+    metadata:
+      labels:
+        app: llama-stack
+    spec:
+      initContainers:
+      - name: copy-overlay
+        image: quay.io/efenness/llama-stack-faiss-overlay:latest
+        command: ["/bin/sh", "-c"]
+        args:
+        - "cp -a /plugins/. /mnt/plugins/"
+        volumeMounts:
+        - name: plugins
+          mountPath: /mnt/plugins
+      containers:
+      - name: llama-stack
+        image: quay.io/efenness/llama-stack-distribution-eoin:latest
+        command: ["llama", "stack", "run", "/app/run-config.yaml"]
+        env:
+        - name: PYTHONPATH
+          value: "/plugins/venv/lib/python3.12/site-packages"
+        ports:
+        - containerPort: 8321
+        volumeMounts:
+        - name: plugins
+          mountPath: /plugins
+        - name: run-config
+          mountPath: /app/run-config.yaml
+          subPath: run-config.yaml
+      volumes:
+      - name: plugins
+        emptyDir: {}
+      - name: run-config
+        configMap:
+          name: llama-stack-run-config
